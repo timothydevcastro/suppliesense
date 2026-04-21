@@ -87,21 +87,8 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-[#06130B]">
-      {/* floating logo (TOP LEFT) — keep consistent */}
-      <Image
-        src="/trdc.png"
-        alt="TRDC Logo"
-        width={400}
-        height={120}
-        priority
-        className="
-          pointer-events-none absolute top-0 left-6 z-50
-          w-[140px] sm:w-[180px] lg:w-[220px]
-          h-auto object-contain opacity-95
-          brightness-0 invert
-          drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]
-        "
-      />
+      {/* floating logo (TOP LEFT) */}
+
 
       {/* Background glow to match app */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#081A10] via-[#040705] to-[#020403]" />
@@ -263,7 +250,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={() => useDemo("viewer")}
-                        className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 hover:shadow transition"
+                        className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 text-zinc-900 hover:shadow transition"
                       >
                         Use Viewer
                       </button>
@@ -315,7 +302,7 @@ function LightInput(props: InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...rest}
       className={[
-        "w-full rounded-xl px-4 py-3 text-sm",
+        "w-full rounded-xl px-4 py-3 text-sm text-zinc-900",
         "bg-white border border-zinc-200 shadow-sm",
         "outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition",
         className,

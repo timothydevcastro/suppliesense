@@ -683,21 +683,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-[#06130B]">
-      {/* floating logo (TOP LEFT) — overlay, doesn’t affect layout */}
-      <Image
-        src="/trdc.png"
-        alt="TRDC Logo"
-        width={400}
-        height={120}
-        priority
-        className="
-          pointer-events-none absolute top-0 left-6 z-50
-          w-[140px] sm:w-[180px] lg:w-[220px]
-          h-auto object-contain opacity-95
-          brightness-0 invert
-          drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]
-        "
-      />
+
 
       {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#081A10] via-[#040705] to-[#020403]" />
@@ -712,6 +698,7 @@ export default function Home() {
             <div className="rounded-[28px] overflow-hidden border border-white/10 shadow-[0_40px_140px_-80px_rgba(0,0,0,0.9)]">
               <div className="bg-gradient-to-b from-[#0B1B12] via-[#070B09] to-[#050605]">
                 <div className="p-6">
+
                   <div className="flex items-center justify-between">
                     <div className="text-white text-lg font-semibold tracking-tight">SupplySense</div>
                     <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20">
@@ -724,16 +711,7 @@ export default function Home() {
                     <SideLink href="/reorder" label="Reorder List" />
                   </div>
 
-                  <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
-                    <div className="text-xs text-white/60">Connection</div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="text-sm text-white font-medium">Synced</div>
-                      <span className="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20">
-                        Live
-                      </span>
-                    </div>
-                    <div className="mt-2 text-xs text-white/45 font-mono break-all">{API}</div>
-                  </div>
+
                 </div>
 
                 <div className="border-t border-white/10 p-6">
@@ -799,7 +777,7 @@ export default function Home() {
                     <div className="flex gap-2">
                       <button
                         onClick={load}
-                        className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 shadow-sm hover:shadow transition"
+                        className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 shadow-sm hover:shadow transition text-zinc-900"
                       >
                         Refresh
                       </button>
@@ -904,7 +882,7 @@ export default function Home() {
                           <select
                             value={categoryFilter}
                             onChange={(e) => setCategoryFilter(e.target.value)}
-                            className="mt-2 w-full sm:w-[220px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                            className="mt-2 w-full sm:w-[220px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                           >
                             {categories.map((c) => (
                               <option key={c} value={c}>
@@ -919,7 +897,7 @@ export default function Home() {
                           <select
                             value={sortMode}
                             onChange={(e) => setSortMode(e.target.value as SortMode)}
-                            className="mt-2 w-full sm:w-[240px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                            className="mt-2 w-full sm:w-[240px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                           >
                             <option value="ATTENTION">Attention first</option>
                             <option value="SKU">SKU (A → Z)</option>
@@ -936,7 +914,7 @@ export default function Home() {
                               setTableFilter("ATTENTION");
                               setSortMode("ATTENTION");
                             }}
-                            className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 hover:shadow transition"
+                            className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 text-zinc-900 hover:shadow transition"
                           >
                             Reset
                           </button>
@@ -1081,7 +1059,7 @@ export default function Home() {
                                       <button
                                         disabled={qtyBusy || !canWrite}
                                         onClick={() => adjustQty(p, -stepSize)}
-                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 disabled:opacity-60"
                                         aria-label="Decrease stock"
                                         title={!canWrite ? "Viewer is read-only" : "Decrease stock"}
                                       >
@@ -1095,7 +1073,7 @@ export default function Home() {
                                       <button
                                         disabled={qtyBusy || !canWrite}
                                         onClick={() => adjustQty(p, +stepSize)}
-                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 disabled:opacity-60"
                                         aria-label="Increase stock"
                                         title={!canWrite ? "Viewer is read-only" : "Increase stock"}
                                       >
@@ -1279,7 +1257,7 @@ export default function Home() {
             <div className="px-6 py-5 border-t border-zinc-200 flex justify-end gap-2">
               <button
                 onClick={() => setAccountOpen(false)}
-                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Close
               </button>
@@ -1312,7 +1290,7 @@ export default function Home() {
               </div>
               <button
                 onClick={closeHistory}
-                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Close
               </button>
@@ -1399,7 +1377,7 @@ export default function Home() {
 
               <button
                 onClick={closeAddModal}
-                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Close
               </button>
@@ -1519,7 +1497,7 @@ export default function Home() {
             <div className="px-6 py-5 border-t border-emerald-100 flex justify-end gap-2">
               <button
                 onClick={closeAddModal}
-                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Cancel
               </button>
@@ -1557,7 +1535,7 @@ export default function Home() {
               <button
                 disabled={deleteBusy}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow disabled:opacity-60"
+                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -1601,7 +1579,7 @@ export default function Home() {
               )}
               <button
                 onClick={() => setToast(null)}
-                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Close
               </button>
@@ -1694,7 +1672,7 @@ function LightInput({
       ref={inputRef}
       {...rest}
       className={[
-        "w-full rounded-xl px-4 py-3 text-sm",
+        "w-full rounded-xl px-4 py-3 text-sm text-zinc-900",
         "bg-white border border-zinc-200 shadow-sm",
         "outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition",
         className,

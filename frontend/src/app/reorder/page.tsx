@@ -318,19 +318,8 @@ export default function ReorderPage() {
       <div className="pointer-events-none absolute z-0 top-24 left-1/2 -translate-x-1/2 h-[420px] w-[900px] rounded-full bg-emerald-300/10 blur-3xl" />
 
       {/* ✅ Floating logo (TOP LEFT) */}
-      <Image
-        src="/trdc.png"
-        alt="TRDC Logo"
-        width={400}
-        height={120}
-        priority
-        className="
-          pointer-events-none absolute top-0 left-6 z-50
-          w-[140px] sm:w-[180px] lg:w-[220px]
-          h-auto object-contain opacity-95
-          brightness-0 invert
-          drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
-      />
+
+
 
       <div className="relative z-10 mx-auto max-w-[1560px] px-6 py-10">
         <div className="grid grid-cols-12 gap-6 items-start">
@@ -339,6 +328,7 @@ export default function ReorderPage() {
             <div className="rounded-[28px] overflow-hidden border border-white/10 shadow-[0_40px_140px_-80px_rgba(0,0,0,0.9)]">
               <div className="bg-gradient-to-b from-[#0B1B12] via-[#070B09] to-[#050605]">
                 <div className="p-6">
+
                   <div className="flex items-center justify-between">
                     <div className="text-white text-lg font-semibold tracking-tight">SupplySense</div>
                     <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20">
@@ -436,9 +426,9 @@ export default function ReorderPage() {
                     </div>
 
                     <div className="flex gap-2">
-                      <button
+                       <button
                         onClick={load}
-                        className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 shadow-sm hover:shadow transition"
+                        className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 shadow-sm hover:shadow transition text-zinc-900"
                       >
                         Refresh
                       </button>
@@ -523,7 +513,7 @@ export default function ReorderPage() {
                           <select
                             value={category}
                             onChange={(e) => setCategory(e.target.value)}
-                            className="mt-2 w-full sm:w-[220px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                            className="mt-2 w-full sm:w-[220px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                           >
                             {categories.map((c) => (
                               <option key={c} value={c}>
@@ -538,7 +528,7 @@ export default function ReorderPage() {
                           <select
                             value={sortMode}
                             onChange={(e) => setSortMode(e.target.value as SortMode)}
-                            className="mt-2 w-full sm:w-[270px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                            className="mt-2 w-full sm:w-[270px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                           >
                             <option value="ORDER_DESC">Order now (high → low)</option>
                             <option value="ORDER_ASC">Order now (low → high)</option>
@@ -550,14 +540,14 @@ export default function ReorderPage() {
                         </div>
 
                         <div className="flex items-end">
-                          <button
+                           <button
                             onClick={() => {
                               setSearch("");
                               setCategory("ALL");
                               setViewMode("NEEDS_ORDER");
                               setSortMode("ORDER_DESC");
                             }}
-                            className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 hover:shadow transition"
+                            className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 text-zinc-900 hover:shadow transition"
                           >
                             Reset
                           </button>
@@ -728,7 +718,7 @@ export default function ReorderPage() {
             <div className="px-6 py-5 border-t border-zinc-200 flex justify-end gap-2">
               <button
                 onClick={() => setAccountOpen(false)}
-                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+                className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
               >
                 Close
               </button>
@@ -760,7 +750,7 @@ export default function ReorderPage() {
             </div>
             <button
               onClick={() => setToast(null)}
-              className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow"
+              className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 text-zinc-900 hover:shadow"
             >
               Close
             </button>
@@ -870,7 +860,7 @@ function LightInput({ className = "", ...rest }: InputHTMLAttributes<HTMLInputEl
     <input
       {...rest}
       className={[
-        "w-full rounded-xl px-4 py-3 text-sm",
+        "w-full rounded-xl px-4 py-3 text-sm text-zinc-900",
         "bg-white border border-zinc-200 shadow-sm",
         "outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition",
         className,
