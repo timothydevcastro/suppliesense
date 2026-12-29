@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { Sidebar, ProductName, Status, StockSummary, Filters } from "@/app/workspace";
+import { RefreshCw, Plus, History, Pencil, Trash2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -110,12 +111,6 @@ function getUIStatus(p: Product): UIStatus {
   return "GOOD";
 }
 
-function statusLabel(s: UIStatus) {
-  if (s === "OUT") return "Out";
-  if (s === "LOW") return "Low";
-  return "Good";
-}
-
 function statusRank(s: UIStatus) {
   if (s === "OUT") return 0;
   if (s === "LOW") return 1;
@@ -198,7 +193,7 @@ export default function Home() {
   const [stepSize, setStepSize] = useState<number>(5);
 
   // Filters
-  const [tableFilter, setTableFilter] = useState<TableFilter>("ATTENTION");
+  const [tableFilter, setTableFilter] = useState<TableFilter>("ALL");
   const [sortMode, setSortMode] = useState<SortMode>("ATTENTION");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
@@ -214,14 +209,17 @@ export default function Home() {
     undo?: () => void;
   }>(null);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   function showToast(message: string, variant: ToastVariant = "success", undo?: () => void) {
     setToast({ message, variant, undo });
-    window.clearTimeout((showToast as any)._t);
-    (showToast as any)._t = window.setTimeout(() => setToast(null), 3200);
   }
 
-  function showError(e: any, fallback = "Something went wrong") {
-    const msg = typeof e === "string" ? e : e?.message ?? fallback;
+  function showError(e: unknown, fallback = "Something went wrong") {
+    const msg = typeof e === "string" ? e : e instanceof Error ? e.message : fallback;
     showToast(msg, "error");
   }
 
@@ -291,8 +289,8 @@ export default function Home() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Product[];
       setItems(data);
-    } catch (e: any) {
-      setErr(e?.message ?? "Failed to load");
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to load");
       showError(e, "Failed to load");
     } finally {
       setLoading(false);
@@ -365,7 +363,7 @@ export default function Home() {
       await load();
       showToast("Product added.", "success");
       closeAddModal();
-    } catch (e: any) {
+    } catch (e: unknown) {
       showError(e, "Failed to add product");
     }
   }
@@ -446,7 +444,7 @@ export default function Home() {
       setEditingId(null);
       setRowBusyId(null);
       showToast("Saved.", "success");
-    } catch (e: any) {
+    } catch (e: unknown) {
       setRowBusyId(null);
       showError(e, "Failed to update product");
     }
@@ -486,11 +484,11 @@ export default function Home() {
           const undoed = await patchStock(p.id, prevQty);
           setItems((prev) => prev.map((x) => (x.id === undoed.id ? undoed : x)));
           showToast("Undone.", "success");
-        } catch (e: any) {
+        } catch (e: unknown) {
           showError(e, "Undo failed.");
         }
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       showError(e, "Failed to adjust quantity");
     } finally {
       setQtyBusyId(null);
@@ -522,7 +520,7 @@ export default function Home() {
       setDeleteTarget(null);
       setDeleteBusy(false);
       showToast("Deleted.", "success");
-    } catch (e: any) {
+    } catch (e: unknown) {
       setDeleteBusy(false);
       showError(e, "Failed to delete product");
     }
@@ -540,7 +538,7 @@ export default function Home() {
         `${API}/api/audit-logs?product_id=${encodeURIComponent(p.id)}&limit=100`,
         {
           headers: makeHeaders(false),
-        }
+        },
       );
       if (!res.ok) {
         const msg = await res.text();
@@ -548,8 +546,8 @@ export default function Home() {
       }
       const data = (await res.json()) as AuditLog[];
       setHistoryLogs(data);
-    } catch (e: any) {
-      setHistoryErr(e?.message ?? "Failed to load history");
+    } catch (e: unknown) {
+      setHistoryErr(e instanceof Error ? e.message : "Failed to load history");
     } finally {
       setHistoryLoading(false);
     }
@@ -575,7 +573,6 @@ export default function Home() {
 
     setAuthUser(u);
   }, [router]);
-
 
   // Load after authUser is known (prevents instant 401 spam)
   useEffect(() => {
@@ -672,564 +669,258 @@ export default function Home() {
     return out;
   }, [items, search, categoryFilter, tableFilter, sortMode]);
 
-  const attentionBannerCount = useMemo(
-    () =>
-      items.filter((p) => {
-        const s = getUIStatus(p);
-        return s === "OUT" || s === "LOW";
-      }).length,
-    [items]
-  );
-
+  const [details, setDetails] = useState(false);
+  function reset() {
+    setSearch("");
+    setCategoryFilter("ALL");
+    setTableFilter("ALL");
+    setSortMode("ATTENTION");
+  }
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[#06130B]">
+    <div className="shell">
+      <Sidebar
+        purchasing={false}
+        user={authUser}
+        account={() => setAccountOpen(true)}
+        logout={() => {
+          clearAuth();
+          router.replace("/login");
+        }}
+      />
+      <main>
+        <header className="heading">
+          <div>
+            <h1>Inventory</h1>
+            <p>Track stock levels and adjust quantities as supplies arrive or sell.</p>
+          </div>
+          <div className="commands">
+            <button onClick={load} disabled={loading} aria-label="Refresh" title="Refresh">
+              <RefreshCw />
+            </button>
+            <button
+              className="primary"
+              disabled={!canWrite}
+              onClick={openAddModal}
+              title={canWrite ? "Add product" : "Viewer is read-only"}
+            >
+              <Plus /> Add product
+            </button>
+          </div>
+        </header>
+        {err && <p role="alert">{err}</p>}
+        <StockSummary counts={stats}>
+          <div>
+            <h2>
+              {stats.out + stats.low} {stats.out + stats.low === 1 ? "product needs" : "products need"}{" "}
+              attention
+            </h2>
+            <p>
+              {stats.totalQty.toLocaleString()} units across {stats.total} products
+            </p>
+          </div>
+          <Link href="/reorder">
+            Review orders <ArrowRight />
+          </Link>
+        </StockSummary>
+        <section className="panel">
+          <div className="tabs">
+            {(
+              [
+                ["ALL", "All products", stats.total],
+                ["ATTENTION", "Needs attention", stats.out + stats.low],
+                ["LOW", "Low stock", stats.low],
+                ["OUT", "Out of stock", stats.out],
+                ["GOOD", "In stock", stats.good],
+              ] as const
+            ).map(([id, title, count]) => (
+              <button key={id} aria-pressed={id === tableFilter} onClick={() => setTableFilter(id)}>
+                {title}
+                <b>{count}</b>
+              </button>
+            ))}
+            <label>
+              Adjust by{" "}
+              <select value={stepSize} onChange={(e) => setStepSize(Number(e.target.value))}>
+                {[1, 5, 10].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Filters
+            reset={reset}
+            category={categoryFilter}
+            categories={categories}
+            onCategory={setCategoryFilter}
+            search={search}
+            onSearch={setSearch}
+            expanded={details}
+            toggle={() => setDetails(!details)}
+          >
+            <select
+              aria-label="Sort"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+            >
+              <option value="ATTENTION">Attention first</option>
+              <option value="SKU">SKU (A → Z)</option>
+              <option value="QTY_ASC">Qty (low → high)</option>
+              <option value="QTY_DESC">Qty (high → low)</option>
+            </select>
+          </Filters>
+          {loading ? (
+            <p className="p-8">Loading products…</p>
+          ) : items.length === 0 ? (
+            <EmptyState onAdd={openAddModal} />
+          ) : !shownItems.length ? (
+            <NoMatchesState onReset={reset} />
+          ) : (
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Supplier</th>
+                    <th>On hand</th>
 
-
-      {/* Background glow */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#081A10] via-[#040705] to-[#020403]" />
-      <div className="pointer-events-none absolute -top-64 -left-64 h-[820px] w-[820px] rounded-full bg-emerald-400/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-72 right-[-260px] h-[860px] w-[860px] rounded-full bg-green-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 h-[420px] w-[900px] rounded-full bg-emerald-300/10 blur-3xl" />
-
-      <div className="relative mx-auto max-w-[1560px] px-6 py-10">
-        <div className="grid grid-cols-12 gap-6 items-start">
-          {/* Sidebar */}
-          <aside className="col-span-12 lg:col-span-2">
-            <div className="rounded-[28px] overflow-hidden border border-white/10 shadow-[0_40px_140px_-80px_rgba(0,0,0,0.9)]">
-              <div className="bg-gradient-to-b from-[#0B1B12] via-[#070B09] to-[#050605]">
-                <div className="p-6">
-
-                  <div className="flex items-center justify-between">
-                    <div className="text-white text-lg font-semibold tracking-tight">SupplySense</div>
-                    <span className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-100 border border-emerald-400/20">
-                      v0.5
-                    </span>
-                  </div>
-
-                  <div className="mt-6 space-y-1.5">
-                    <SideLink href="/" active label="Products" />
-                    <SideLink href="/reorder" label="Reorder List" />
-                  </div>
-
-
-                </div>
-
-                <div className="border-t border-white/10 p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-10 w-10 rounded-2xl bg-white/10 border border-white/10" />
-                      <div className="min-w-0">
-                        <div className="text-sm text-white font-medium truncate">
-                          {authUser?.name ?? "Not logged in"}
-                        </div>
-                        <div className="text-xs text-white/60 truncate">
-                          {authUser?.role === "manager"
-                            ? "Inventory Manager"
-                            : authUser?.role === "viewer"
-                            ? "Viewer (read-only)"
-                            : "—"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => setAccountOpen(true)}
-                      className="rounded-xl px-3 py-2 text-xs font-semibold bg-white/10 text-white hover:bg-white/15 transition"
-                      title="Account"
-                    >
-                      Account
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      clearAuth();
-                      router.replace("/login");
-                    }}
-                    className="mt-3 w-full rounded-xl px-3 py-2 text-xs font-semibold bg-white/5 text-white/80 hover:bg-white/10 transition"
-                    title="Logout"
-                  >
-                    Logout
-                  </button>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Main */}
-          <main className="col-span-12 lg:col-span-10">
-            <div className="rounded-[30px] overflow-hidden border border-white/60 shadow-[0_60px_160px_-90px_rgba(0,0,0,0.9)]">
-              <div className="bg-gradient-to-b from-[#FBFEFB] to-[#EEF7EF]">
-                {/* Header */}
-                <div className="px-8 pt-8 pb-6 border-b border-emerald-100/80">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <div className="text-sm text-zinc-500">Inventory</div>
-                      <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">What needs attention?</h1>
-                      <div className="mt-2 text-sm text-zinc-500 max-w-[920px] leading-relaxed">
-                        <span className="font-medium text-zinc-700">Out</span> = zero stock.{" "}
-                        <span className="font-medium text-zinc-700">Low</span> = you’re at/under your reorder point
-                        (your safe minimum while waiting for delivery).
-                      </div>
-                      {err && <div className="mt-3 text-sm text-rose-700">Error: {err}</div>}
-                    </div>
-
-                    <div className="flex gap-2">
-                      <button
-                        onClick={load}
-                        className="rounded-xl px-4 py-2 text-sm font-medium bg-white border border-zinc-200 shadow-sm hover:shadow transition text-zinc-900"
-                      >
-                        Refresh
-                      </button>
-
-                      <button
-                        disabled={!canWrite}
-                        onClick={openAddModal}
-                        className={[
-                          "rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition",
-                          canWrite
-                            ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                            : "bg-zinc-300 text-zinc-600 cursor-not-allowed",
-                        ].join(" ")}
-                        title={canWrite ? "Add product" : "Viewer is read-only"}
-                      >
-                        + Add product
-                      </button>
-
-                      <Link
-                        href="/reorder"
-                        className="rounded-xl px-4 py-2 text-sm font-semibold bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 transition"
-                      >
-                        Reorder List
-                      </Link>
-                    </div>
-                  </div>
-
-                  {attentionBannerCount > 0 && (
-                    <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div className="text-sm text-rose-800">
-                        <span className="font-semibold">{attentionBannerCount}</span> items need attention. Want the
-                        recommended buy list?
-                      </div>
-                      <Link
-                        href="/reorder"
-                        className="inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition"
-                      >
-                        View Reorder List
-                      </Link>
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-8 space-y-6">
-                  {/* KPI cards */}
-                  <section className="grid grid-cols-12 gap-4">
-                    <MetricButton
-                      className="col-span-12 md:col-span-3"
-                      label="Attention"
-                      value={(stats.out + stats.low).toString()}
-                      hint="Out + Low"
-                      tone="danger"
-                      active={tableFilter === "ATTENTION"}
-                      onClick={() => setTableFilter("ATTENTION")}
-                    />
-                    <MetricButton
-                      className="col-span-12 md:col-span-3"
-                      label="Out"
-                      value={stats.out}
-                      hint="Stock is 0"
-                      tone="danger"
-                      active={tableFilter === "OUT"}
-                      onClick={() => setTableFilter("OUT")}
-                    />
-                    <MetricButton
-                      className="col-span-12 md:col-span-3"
-                      label="Low"
-                      value={stats.low}
-                      hint="At/below reorder point"
-                      tone="danger"
-                      active={tableFilter === "LOW"}
-                      onClick={() => setTableFilter("LOW")}
-                    />
-                    <MetricButton
-                      className="col-span-12 md:col-span-3"
-                      label="Good"
-                      value={stats.good}
-                      hint="Healthy stock"
-                      tone="good"
-                      active={tableFilter === "GOOD"}
-                      onClick={() => setTableFilter("GOOD")}
-                    />
-                  </section>
-
-                  {/* Search + Filters */}
-                  <section className="rounded-2xl bg-white border border-emerald-100 shadow-[0_12px_34px_rgba(0,0,0,0.06)] p-6">
-                    <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:justify-between">
-                      <div className="flex-1">
-                        <div className="text-xs font-medium text-zinc-500">Search</div>
-                        <div className="mt-2">
-                          <LightInput
-                            placeholder="Search SKU, name, category, supplier…"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <div>
-                          <div className="text-xs font-medium text-zinc-500">Category</div>
-                          <select
-                            value={categoryFilter}
-                            onChange={(e) => setCategoryFilter(e.target.value)}
-                            className="mt-2 w-full sm:w-[220px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
-                          >
-                            {categories.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <div className="text-xs font-medium text-zinc-500">Sort</div>
-                          <select
-                            value={sortMode}
-                            onChange={(e) => setSortMode(e.target.value as SortMode)}
-                            className="mt-2 w-full sm:w-[240px] rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
-                          >
-                            <option value="ATTENTION">Attention first</option>
-                            <option value="SKU">SKU (A → Z)</option>
-                            <option value="QTY_ASC">Qty (low → high)</option>
-                            <option value="QTY_DESC">Qty (high → low)</option>
-                          </select>
-                        </div>
-
-                        <div className="flex items-end">
-                          <button
-                            onClick={() => {
-                              setSearch("");
-                              setCategoryFilter("ALL");
-                              setTableFilter("ATTENTION");
-                              setSortMode("ATTENTION");
-                            }}
-                            className="w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-semibold bg-white border border-zinc-200 text-zinc-900 hover:shadow transition"
-                          >
-                            Reset
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* Table */}
-                  <section className="rounded-2xl bg-white border border-emerald-100 shadow-[0_12px_34px_rgba(0,0,0,0.06)] overflow-hidden">
-                    <div className="px-6 py-5 border-b border-emerald-100">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                          <div className="text-xs font-medium text-zinc-500">Inventory list</div>
-                          <div className="text-lg font-semibold text-zinc-900 mt-1">Products</div>
-                          <div className="mt-1 text-xs text-zinc-500">Tip: Use the stepper to adjust stock (Undo works).</div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-zinc-500">Step</span>
-                          <select
-                            value={stepSize}
-                            onChange={(e) => setStepSize(Number(e.target.value))}
-                            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
-                          >
-                            <option value={1}>1</option>
-                            <option value={5}>5</option>
-                            <option value={10}>10</option>
-                          </select>
-
-                          <button
-                            onClick={() => setTableFilter("ALL")}
-                            className="rounded-xl px-3 py-2 text-sm font-medium bg-white border border-zinc-200 hover:shadow transition"
-                          >
-                            Show all
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {loading ? (
-                      <div className="p-6">
-                        <TableSkeleton rows={8} />
-                      </div>
-                    ) : items.length === 0 ? (
-                      <EmptyState onAdd={openAddModal} />
-                    ) : shownItems.length === 0 ? (
-                      <NoMatchesState
-                        onReset={() => {
-                          setSearch("");
-                          setCategoryFilter("ALL");
-                          setTableFilter("ATTENTION");
-                          setSortMode("ATTENTION");
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full overflow-x-auto">
-                        <table className="min-w-[1520px] w-full text-sm table-auto">
-                          <thead className="bg-gradient-to-r from-emerald-50 to-white text-zinc-600">
-                            <tr className="border-b border-emerald-100">
-                              <th className="text-left font-medium px-4 py-4 w-[120px]">SKU</th>
-                              <th className="text-left font-medium px-4 py-4">Name</th>
-                              <th className="text-left font-medium px-4 py-4 w-[170px]">Category</th>
-                              <th className="text-left font-medium px-4 py-4 w-[170px]">Supplier</th>
-
-                              <th className="text-right font-medium px-4 py-4 w-[170px]">On hand</th>
-                              <th className="text-right font-medium px-4 py-4 w-[120px]">Lead time</th>
-                              <th className="text-right font-medium px-4 py-4 w-[140px]">Demand/day</th>
-                              <th className="text-right font-medium px-4 py-4 w-[110px]">Safety</th>
-
-                              <th className="text-right font-medium px-4 py-4 w-[110px]">ROP</th>
-                              <th className="text-right font-medium px-4 py-4 w-[120px]">Below by</th>
-                              <th className="text-right font-medium px-4 py-4 w-[120px]">Status</th>
-                              <th className="text-right font-medium px-3 py-4 w-[260px]">Actions</th>
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {shownItems.map((p) => {
-                              const s = getUIStatus(p);
-                              const isEditing = editingId === p.id;
-                              const busy = rowBusyId === p.id;
-                              const qtyBusy = qtyBusyId === p.id;
-
-                              const actionDisabled = busy || qtyBusy;
-                              const rop = getReorderPoint(p);
-                              const deficit = Math.max(0, rop - (p.quantity ?? 0));
-
-                              const rowEmphasis = s === "OUT" ? "bg-rose-50/60" : s === "LOW" ? "bg-amber-50/60" : "";
-
-                              return (
-                                <tr
-                                  key={p.id}
-                                  className={[
-                                    "border-b border-emerald-50 hover:bg-emerald-50/40 transition",
-                                    rowEmphasis,
-                                  ].join(" ")}
-                                >
-                                  <td className="px-4 py-4 font-mono text-zinc-900">{p.sku}</td>
-
-                                  <td className="px-4 py-4 text-zinc-900 font-medium">
-                                    {isEditing ? (
-                                      <LightInput
-                                        value={editDraft.name}
-                                        onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
-                                        className="py-2"
-                                      />
-                                    ) : (
-                                      <div className="truncate">{p.name}</div>
-                                    )}
-                                  </td>
-
-                                  <td className="px-4 py-4 text-zinc-700">
-                                    {isEditing ? (
-                                      <LightInput
-                                        value={editDraft.category}
-                                        placeholder="(optional)"
-                                        onChange={(e) => setEditDraft((d) => ({ ...d, category: e.target.value }))}
-                                        className="py-2"
-                                      />
-                                    ) : (
-                                      <div className="truncate">{p.category ?? "Uncategorized"}</div>
-                                    )}
-                                  </td>
-
-                                  <td className="px-4 py-4 text-zinc-700">
-                                    {isEditing ? (
-                                      <LightInput
-                                        value={editDraft.supplier}
-                                        placeholder="(optional)"
-                                        onChange={(e) => setEditDraft((d) => ({ ...d, supplier: e.target.value }))}
-                                        className="py-2"
-                                      />
-                                    ) : (
-                                      <div className="truncate">{p.supplier ?? "—"}</div>
-                                    )}
-                                  </td>
-
-                                  {/* On hand stepper */}
-                                  <td className="px-4 py-4 text-right">
-                                    <div className="inline-flex items-center justify-end gap-2">
-                                      <button
-                                        disabled={qtyBusy || !canWrite}
-                                        onClick={() => adjustQty(p, -stepSize)}
-                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 disabled:opacity-60"
-                                        aria-label="Decrease stock"
-                                        title={!canWrite ? "Viewer is read-only" : "Decrease stock"}
-                                      >
-                                        –
-                                      </button>
-
-                                      <div className="h-9 min-w-[52px] inline-flex items-center justify-center text-zinc-900 font-semibold tabular-nums">
-                                        {p.quantity}
-                                      </div>
-
-                                      <button
-                                        disabled={qtyBusy || !canWrite}
-                                        onClick={() => adjustQty(p, +stepSize)}
-                                        className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 disabled:opacity-60"
-                                        aria-label="Increase stock"
-                                        title={!canWrite ? "Viewer is read-only" : "Increase stock"}
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </td>
-
-                                  {/* Lead time */}
-                                  <td className="px-4 py-4 text-right text-zinc-700 tabular-nums">
-                                    {isEditing ? (
-                                      <LightInput
-                                        type="number"
-                                        min={0}
-                                        step={1}
-                                        inputMode="numeric"
-                                        value={editDraft.lead_time_days}
-                                        onChange={(e) =>
-                                          setEditDraft((d) => ({ ...d, lead_time_days: Number(e.target.value) }))
-                                        }
-                                        className="px-3 py-2 text-right"
-                                      />
-                                    ) : (
-                                      `${Number(p.lead_time_days ?? 0) || 0}d`
-                                    )}
-                                  </td>
-
-                                  {/* Demand/day */}
-                                  <td className="px-4 py-4 text-right text-zinc-700 tabular-nums">
-                                    {isEditing ? (
-                                      <LightInput
-                                        type="number"
-                                        min={0}
-                                        step={0.1}
-                                        inputMode="decimal"
-                                        value={editDraft.avg_daily_demand}
-                                        onChange={(e) =>
-                                          setEditDraft((d) => ({ ...d, avg_daily_demand: Number(e.target.value) }))
-                                        }
-                                        className="px-3 py-2 text-right"
-                                      />
-                                    ) : (
-                                      (Number(p.avg_daily_demand ?? 0) || 0).toFixed(2)
-                                    )}
-                                  </td>
-
-                                  {/* Safety */}
-                                  <td className="px-4 py-4 text-right text-zinc-700 tabular-nums">
-                                    {isEditing ? (
-                                      <LightInput
-                                        type="number"
-                                        min={0}
-                                        step={1}
-                                        inputMode="numeric"
-                                        value={editDraft.safety_stock}
-                                        onChange={(e) =>
-                                          setEditDraft((d) => ({ ...d, safety_stock: Number(e.target.value) }))
-                                        }
-                                        className="px-3 py-2 text-right"
-                                      />
-                                    ) : (
-                                      Number(p.safety_stock ?? 0) || 0
-                                    )}
-                                  </td>
-
-                                  {/* ROP */}
-                                  <td className="px-4 py-4 text-right text-zinc-900 font-semibold tabular-nums">
-                                    {isEditing ? calcROP(editDraft) : rop}
-                                  </td>
-
-                                  {/* Below by */}
-                                  <td className="px-4 py-4 text-right text-zinc-700 tabular-nums">
-                                    {deficit === 0 ? "—" : deficit}
-                                  </td>
-
-                                  {/* Status */}
-                                  <td className="px-4 py-4 text-right">
-                                    <StatusPill status={s} />
-                                  </td>
-
-                                  {/* Actions */}
-                                  <td className="px-3 py-4 text-right">
-                                    {isEditing ? (
-                                      <div className="flex flex-wrap justify-end gap-2">
-                                        <button
-                                          disabled={busy}
-                                          onClick={() => saveEdit(p)}
-                                          className="rounded-lg px-2.5 py-2 text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
-                                        >
-                                          Save
-                                        </button>
-                                        <button
-                                          disabled={busy}
-                                          onClick={cancelEdit}
-                                          className="rounded-lg px-2.5 py-2 text-xs font-medium bg-white border border-zinc-200 hover:shadow disabled:opacity-60"
-                                        >
-                                          Cancel
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <div className="flex flex-wrap justify-end gap-2">
-                                        <button
-                                          disabled={actionDisabled}
-                                          onClick={() => openHistory(p)}
-                                          className="rounded-lg px-2.5 py-2 text-xs font-medium bg-white border border-zinc-200 hover:shadow disabled:opacity-60"
-                                          title="View stock history"
-                                        >
-                                          History
-                                        </button>
-
-                                        {s !== "GOOD" && (
-                                          <Link
-                                            href="/reorder"
-                                            className={[
-                                              "rounded-lg px-2.5 py-2 text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700",
-                                              actionDisabled ? "pointer-events-none opacity-60" : "",
-                                            ].join(" ")}
-                                            title="Go to reorder list"
-                                          >
-                                            Reorder
-                                          </Link>
-                                        )}
-                                        <button
-                                          disabled={actionDisabled || !canWrite}
-                                          onClick={() => startEdit(p)}
-                                          className="rounded-lg px-2.5 py-2 text-xs font-medium bg-white border border-zinc-200 hover:shadow disabled:opacity-60"
-                                          title={!canWrite ? "Viewer is read-only" : "Edit"}
-                                        >
-                                          Edit
-                                        </button>
-                                        <button
-                                          disabled={actionDisabled || !canWrite}
-                                          onClick={() => requestDelete(p)}
-                                          className="rounded-lg px-2.5 py-2 text-xs font-medium bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-60"
-                                          title={!canWrite ? "Viewer is read-only" : "Delete"}
-                                        >
-                                          Delete
-                                        </button>
-                                      </div>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                    <th title="Restock at or below this quantity">Reorder point</th>
+                    {details && (
+                      <>
+                        <th>Lead time</th>
+                        <th>Demand/day</th>
+                        <th>Safety stock</th>
+                        <th>Shortfall</th>
+                      </>
                     )}
-                  </section>
-                </div>
-              </div>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shownItems.map((p) => {
+                    const busy = rowBusyId === p.id || qtyBusyId === p.id;
+                    const edit = editingId === p.id;
+                    const point = edit ? calcROP(editDraft) : getReorderPoint(p);
+                    function field(key: keyof typeof editDraft, label: string, numeric = false) {
+                      return (
+                        <input
+                          aria-label={label}
+                          type={numeric ? "number" : "text"}
+                          min={numeric ? 0 : undefined}
+                          step={key === "avg_daily_demand" ? 0.1 : 1}
+                          value={editDraft[key]}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setEditDraft((d) => ({ ...d, [key]: numeric ? Number(value) : value }));
+                          }}
+                        />
+                      );
+                    }
+                    return (
+                      <tr key={p.id}>
+                        <td>{edit ? field("name", "Name") : <ProductName name={p.name} sku={p.sku} />}</td>
+                        <td data-label="Category">
+                          {edit ? field("category", "Category") : p.category || "Uncategorized"}
+                        </td>
+                        <td data-label="Supplier">
+                          {edit ? field("supplier", "Supplier") : p.supplier || "—"}
+                        </td>
+                        <td data-label="On hand">
+                          <div className="step">
+                            <button
+                              disabled={busy || !canWrite || !p.quantity}
+                              onClick={() => adjustQty(p, -stepSize)}
+                              aria-label="Decrease stock"
+                            >
+                              −
+                            </button>
+                            {p.quantity}
+                            <button
+                              disabled={busy || !canWrite}
+                              onClick={() => adjustQty(p, stepSize)}
+                              aria-label="Increase stock"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </td>
+                        <td data-label="Reorder point">{point}</td>
+                        {details && (
+                          <>
+                            <td data-label="Lead time">
+                              {edit
+                                ? field("lead_time_days", "Lead time", true)
+                                : (p.lead_time_days ?? 0) + " days"}
+                            </td>
+                            <td data-label="Demand/day">
+                              {edit
+                                ? field("avg_daily_demand", "Daily demand", true)
+                                : (p.avg_daily_demand ?? 0)}
+                            </td>
+                            <td data-label="Safety stock">
+                              {edit ? field("safety_stock", "Safety stock", true) : (p.safety_stock ?? 0)}
+                            </td>
+                            <td data-label="Shortfall">{Math.max(0, point - p.quantity)}</td>
+                          </>
+                        )}
+                        <td>
+                          <Status value={getUIStatus(p)} />
+                        </td>
+                        <td>
+                          <div className="actions">
+                            {edit ? (
+                              <>
+                                <button disabled={busy} onClick={() => saveEdit(p)}>
+                                  Save
+                                </button>
+                                <button onClick={cancelEdit}>Cancel</button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  title="View stock history"
+                                  aria-label="History"
+                                  onClick={() => openHistory(p)}
+                                >
+                                  <History />
+                                </button>
+                                {canWrite && (
+                                  <>
+                                    <button
+                                      disabled={busy}
+                                      title="Edit"
+                                      aria-label="Edit"
+                                      onClick={() => {
+                                        setDetails(true);
+                                        startEdit(p);
+                                      }}
+                                    >
+                                      <Pencil />
+                                    </button>
+                                    <button
+                                      disabled={busy}
+                                      title="Delete"
+                                      aria-label="Delete"
+                                      onClick={() => requestDelete(p)}
+                                    >
+                                      <Trash2 />
+                                    </button>
+                                  </>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </main>
-        </div>
-      </div>
-
+          )}
+        </section>
+      </main>
       {/* Account modal */}
       {accountOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-6">
@@ -1238,7 +929,9 @@ export default function Home() {
             <div className="px-6 py-5 border-b border-zinc-200">
               <div className="text-xs font-medium text-zinc-500">Account</div>
               <div className="text-lg font-semibold text-zinc-900 mt-1">Signed in</div>
-              <div className="mt-2 text-sm text-zinc-600">This page uses your JWT token. Role controls what you can edit.</div>
+              <div className="mt-2 text-sm text-zinc-600">
+                Your role determines which changes you can make.
+              </div>
             </div>
 
             <div className="px-6 py-5 space-y-3">
@@ -1304,52 +997,30 @@ export default function Home() {
               ) : historyLogs.length === 0 ? (
                 <div className="text-sm text-zinc-600">No history yet for this product.</div>
               ) : (
-                <div className="w-full overflow-x-auto">
-                  <table className="min-w-[820px] w-full text-sm table-auto">
-                    <thead className="bg-zinc-50 text-zinc-600">
-                      <tr className="border-b border-zinc-200">
-                        <th className="text-left font-medium px-3 py-3 w-[160px]">When</th>
-                        <th className="text-left font-medium px-3 py-3 w-[160px]">Who</th>
-                        <th className="text-left font-medium px-3 py-3 w-[160px]">Action</th>
-                        <th className="text-right font-medium px-3 py-3 w-[120px]">Prev</th>
-                        <th className="text-right font-medium px-3 py-3 w-[120px]">New</th>
-                        <th className="text-right font-medium px-3 py-3 w-[120px]">Δ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {historyLogs.map((log) => (
-                        <tr key={log.id} className="border-b border-zinc-100">
-                          <td className="px-3 py-3 text-zinc-700">{fmtWhen(log.created_at)}</td>
-                          <td className="px-3 py-3 text-zinc-900 font-medium">{log.actor || "system"}</td>
-                          <td className="px-3 py-3 text-zinc-700">{prettyAction(log.action)}</td>
-                          <td className="px-3 py-3 text-right tabular-nums text-zinc-700">{log.prev_quantity}</td>
-                          <td className="px-3 py-3 text-right tabular-nums text-zinc-900 font-semibold">{log.new_quantity}</td>
-                          <td className="px-3 py-3 text-right tabular-nums">
-                            <span
-                              className={[
-                                "inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold border",
-                                log.delta < 0
-                                  ? "bg-rose-50 text-rose-700 border-rose-200"
-                                  : log.delta > 0
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : "bg-zinc-50 text-zinc-700 border-zinc-200",
-                              ].join(" ")}
-                            >
-                              {log.delta > 0 ? `+${log.delta}` : `${log.delta}`}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ol className="timeline">
+                  {historyLogs.map((log) => (
+                    <li key={log.id}>
+                      <div>
+                        <b>{prettyAction(log.action)}</b>
+                        <small>
+                          {log.actor || "System"} · {fmtWhen(log.created_at)}
+                        </small>
+                      </div>
+                      <span>
+                        {log.prev_quantity} → {log.new_quantity}
+                      </span>
+                      <b className={log.delta < 0 ? "text-rose-700" : "text-emerald-700"}>
+                        {log.delta > 0 ? "+" : ""}
+                        {log.delta}
+                      </b>
+                    </li>
+                  ))}
+                </ol>
               )}
             </div>
 
             <div className="px-6 py-5 border-t border-zinc-200 flex items-center justify-between gap-3">
-              <div className="text-xs text-zinc-500">
-                Tip: your name is sent as <span className="font-mono">X-Actor</span> header.
-              </div>
+              <div className="text-xs text-zinc-500">Changes are shown newest first.</div>
               <button
                 onClick={() => historyProduct && openHistory(historyProduct)}
                 className="rounded-xl px-4 py-2 text-sm font-semibold bg-zinc-900 text-white hover:bg-zinc-800 transition"
@@ -1371,7 +1042,8 @@ export default function Home() {
                 <div className="text-xs font-medium text-zinc-500">Create</div>
                 <div className="text-lg font-semibold text-zinc-900 mt-1">Add Product</div>
                 <div className="mt-2 text-sm text-zinc-600">
-                  Reorder point is your <span className="font-medium">safe minimum</span> while waiting for delivery.
+                  Reorder point is your <span className="font-medium">safe minimum</span> while waiting for
+                  delivery.
                 </div>
               </div>
 
@@ -1515,7 +1187,10 @@ export default function Home() {
       {/* Delete modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-          <div className="absolute inset-0 bg-black/50" onClick={() => (!deleteBusy ? setDeleteTarget(null) : null)} />
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => (!deleteBusy ? setDeleteTarget(null) : null)}
+          />
           <div className="relative w-full max-w-md rounded-2xl bg-white border border-emerald-100 shadow-[0_30px_80px_rgba(0,0,0,0.25)] overflow-hidden">
             <div className="px-6 py-5 border-b border-emerald-100">
               <div className="text-xs font-medium text-zinc-500">Confirm</div>
@@ -1560,7 +1235,11 @@ export default function Home() {
               toast.variant === "error" ? "bg-rose-50 border-rose-200" : "bg-white border-zinc-200",
             ].join(" ")}
           >
-            <div className={["text-sm", toast.variant === "error" ? "text-rose-800" : "text-zinc-800"].join(" ")}>
+            <div
+              className={["text-sm", toast.variant === "error" ? "text-rose-800" : "text-zinc-800"].join(
+                " ",
+              )}
+            >
               {toast.message}
             </div>
 
@@ -1590,67 +1269,15 @@ export default function Home() {
     </div>
   );
 }
-
-/* ---------- UI components ---------- */
-
-function SideLink({ href, label, active }: { href: string; label: string; active?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={[
-        "block w-full text-left px-4 py-3 rounded-2xl border transition",
-        active
-          ? "bg-emerald-500/15 border-emerald-400/20 text-emerald-50"
-          : "bg-white/0 border-white/0 hover:bg-white/5 hover:border-white/10 text-white/85",
-      ].join(" ")}
-    >
-      <div className="text-sm font-medium">{label}</div>
-    </Link>
-  );
-}
-
-function MetricButton({
+function Field({
   label,
-  value,
-  hint,
-  tone,
   className = "",
-  active,
-  onClick,
+  children,
 }: {
   label: string;
-  value: string | number;
-  hint: string;
-  tone: "neutral" | "good" | "danger";
   className?: string;
-  active?: boolean;
-  onClick?: () => void;
+  children: ReactNode;
 }) {
-  const bg =
-    tone === "danger"
-      ? "bg-[linear-gradient(180deg,#FFFFFF,rgba(244,63,94,0.05))]"
-      : tone === "good"
-      ? "bg-[linear-gradient(180deg,#FFFFFF,rgba(16,185,129,0.07))]"
-      : "bg-[linear-gradient(180deg,#FFFFFF,rgba(16,185,129,0.04))]";
-
-  return (
-    <button
-      onClick={onClick}
-      className={[
-        "text-left rounded-2xl border shadow-[0_12px_34px_rgba(0,0,0,0.06)] px-6 py-5 transition",
-        bg,
-        active ? "border-emerald-400 ring-4 ring-emerald-500/10" : "border-emerald-100 hover:shadow",
-        className,
-      ].join(" ")}
-    >
-      <div className="text-sm text-zinc-600">{label}</div>
-      <div className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-zinc-500">{hint}</div>
-    </button>
-  );
-}
-
-function Field({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
       <div className="h-4 leading-4 text-[11px] font-medium text-zinc-600 mb-1 truncate">{label}</div>
@@ -1681,64 +1308,14 @@ function LightInput({
   );
 }
 
-function StatusPill({ status }: { status: UIStatus }) {
-  const styles =
-    status === "OUT"
-      ? "bg-rose-600/10 text-rose-700 border-rose-600/15"
-      : status === "LOW"
-      ? "bg-amber-500/10 text-amber-800 border-amber-500/15"
-      : "bg-emerald-600/10 text-emerald-700 border-emerald-600/15";
-
-  return (
-    <span className={["text-xs px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap", styles].join(" ")}>
-      {statusLabel(status)}
-    </span>
-  );
-}
-
-/* ---------- Skeleton + Empty States ---------- */
-
-function SkeletonLine({ className = "" }: { className?: string }) {
-  return <div className={["h-3 rounded-full bg-zinc-200/70 animate-pulse", className].join(" ")} />;
-}
-
-function TableSkeleton({ rows = 8 }: { rows?: number }) {
-  return (
-    <div className="w-full overflow-x-auto">
-      <table className="min-w-[1520px] w-full text-sm table-auto">
-        <thead className="bg-gradient-to-r from-emerald-50 to-white text-zinc-600">
-          <tr className="border-b border-emerald-100">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <th key={i} className="text-left font-medium px-4 py-4">
-                <SkeletonLine className="w-20" />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }).map((_, r) => (
-            <tr key={r} className="border-b border-emerald-50">
-              {Array.from({ length: 12 }).map((_, c) => (
-                <td key={c} className="px-4 py-4">
-                  <SkeletonLine className={c === 1 ? "w-56" : "w-24"} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="p-10">
       <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-8">
         <div className="text-lg font-semibold text-zinc-900">No products yet</div>
         <div className="mt-2 text-sm text-zinc-600 max-w-[720px]">
-          Add your first product to start tracking stock. You can always edit supplier, lead time, demand, and safety
-          stock later.
+          Add your first product to start tracking stock. You can always edit supplier, lead time, demand,
+          and safety stock later.
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
           <button
